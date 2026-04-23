@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>M/M/1 vs M/D/1 — Impresora de red</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #f7f4ef;
+        --surface: #ffffff;
+        --border: #e0d9d0;
+        --border2: #b8b0a6;
+        --text: #1c1710;
+        --muted: #7a7068;
+        --dim: #c8c0b8;
+        --green: #1a4a28;
+        --blue: #1a2e50;
+        --amber: #6b4200;
+        --serif: "EB Garamond", Georgia, serif;
+        --mono: "JetBrains Mono", monospace;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--serif);
+        font-size: 16.5px;
+        line-height: 1.75;
+      }
+      .page {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 0 32px 100px;
+      }
+
+      /* masthead */
+      .masthead {
+        padding: 42px 0 22px;
+        border-bottom: 2px solid var(--text);
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .main-title {
+        font-size: 2rem;
+        font-weight: 500;
+        line-height: 1.15;
+        margin-bottom: 5px;
+      }
+      .sub-title {
+        font-size: 0.97rem;
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      /* progress */
+      .prog-wrap {
+        height: 2px;
+        background: var(--border);
+      }
+      .prog-fill {
+        height: 100%;
+        background: var(--text);
+        width: 0%;
+        transition: width 0.55s ease;
+      }
+
+      /* sticky formula bar */
+      .fbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border);
+        padding: 7px 0;
+        display: flex;
+        gap: 0;
+        flex-wrap: wrap;
+        margin: 0 -32px;
+        padding-left: 32px;
+        padding-right: 32px;
+        min-height: 34px;
+      }
+      .fb {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        color: var(--dim);
+        margin-right: 22px;
+        transition: color 0.25s;
+        line-height: 1.8;
+      }
+      .fb.hi {
+        color: var(--text);
+      }
+
+      /* block reveal */
+      .blk {
+        opacity: 0;
+        transform: translateY(18px);
+        max-height: 0;
+        overflow: hidden;
+        transition:
+          opacity 0.5s ease,
+          transform 0.5s ease;
+        pointer-events: none;
+      }
+      .blk.on {
+        opacity: 1;
+        transform: none;
+        max-height: 4000px;
+        overflow: visible;
+        pointer-events: auto;
+      }
+
+      /* section header */
+      .sec {
+        padding: 36px 0 16px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+      }
+      .sec-tag {
+        font-family: var(--mono);
+        font-size: 0.58rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .sec-title {
+        font-size: 1.42rem;
+        font-weight: 500;
+      }
+
+      /* prose */
+      .prose {
+        font-size: 0.96rem;
+        max-width: 660px;
+      }
+      .prose p {
+        margin-bottom: 12px;
+      }
+      .prose p:last-child {
+        margin-bottom: 0;
+      }
+      .prose strong {
+        font-weight: 600;
+      }
+      .prose em {
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      /* data cards */
+      .dcards {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
+      .dc {
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        min-width: 128px;
+      }
+      .dc-k {
+        font-family: var(--mono);
+        font-size: 0.56rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .dc-v {
+        font-family: var(--mono);
+        font-size: 1rem;
+        font-weight: 500;
+      }
+      .dc-n {
+        font-size: 0.74rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      /* calc block */
+      .calc {
+        margin: 20px 0;
+      }
+      .calc-lbl {
+        font-family: var(--mono);
+        font-size: 0.57rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .cl {
+        font-family: var(--mono);
+        font-size: 0.79rem;
+        color: var(--muted);
+        line-height: 1.95;
+        display: block;
+        opacity: 0;
+        transform: translateX(-7px);
+        transition:
+          opacity 0.38s ease,
+          transform 0.38s ease;
+      }
+      .cl.on {
+        opacity: 1;
+        transform: none;
+      }
+      .cr {
+        font-family: var(--mono);
+        font-size: 0.86rem;
+        font-weight: 500;
+        display: block;
+        margin-top: 8px;
+        padding-top: 9px;
+        border-top: 1px solid var(--border);
+        opacity: 0;
+        transition: opacity 0.4s ease 0.12s;
+      }
+      .cr.on {
+        opacity: 1;
+      }
+      .g {
+        color: var(--green);
+      }
+      .b {
+        color: var(--blue);
+      }
+      .a {
+        color: var(--amber);
+      }
+
+      /* narrative box — the "what does this mean" */
+      .narr {
+        margin: 16px 0 20px;
+        padding: 16px 20px;
+        background: var(--surface);
+        border-left: 3px solid var(--border2);
+        font-size: 0.92rem;
+        line-height: 1.7;
+        opacity: 0;
+        transition: opacity 0.5s ease 0.1s;
+      }
+      .narr.on {
+        opacity: 1;
+      }
+      .narr strong {
+        font-weight: 600;
+      }
+      .narr em {
+        color: var(--muted);
+        font-style: italic;
+      }
+      .narr .narr-label {
+        font-family: var(--mono);
+        font-size: 0.55rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      /* pinned results */
+      .pins {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 14px 0;
+      }
+      .pin {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        padding: 5px 11px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .pk {
+        color: var(--muted);
+        margin-right: 5px;
+      }
+
+      /* two col */
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        border: 1px solid var(--border);
+        margin: 18px 0;
+      }
+      .col {
+        padding: 20px 22px;
+      }
+      .col + .col {
+        border-left: 1px solid var(--border);
+      }
+      .col-tag {
+        font-family: var(--mono);
+        font-size: 0.57rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .col-title {
+        font-family: var(--mono);
+        font-size: 0.88rem;
+        font-weight: 500;
+        margin-bottom: 14px;
+      }
+
+      /* comparison table */
+      .ctable {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.83rem;
+        margin: 18px 0;
+      }
+      .ctable th {
+        text-align: left;
+        font-family: var(--mono);
+        font-size: 0.56rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 500;
+        padding: 8px 12px;
+        border-bottom: 2px solid var(--text);
+      }
+      .ctable td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        vertical-align: top;
+      }
+      .ctable tr:last-child td {
+        border-bottom: none;
+      }
+      .ctable td:first-child {
+        color: var(--muted);
+        font-size: 0.7rem;
+        width: 32%;
+      }
+      .tg {
+        color: var(--green);
+        font-weight: 500;
+      }
+      .tb {
+        color: var(--blue);
+        font-weight: 500;
+      }
+
+      /* chart */
+      .chart-wrap {
+        margin: 22px 0;
+      }
+      .chart-lbl {
+        font-family: var(--mono);
+        font-size: 0.56rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+      }
+      .legend {
+        display: flex;
+        gap: 18px;
+        margin-top: 8px;
+        flex-wrap: wrap;
+      }
+      .leg {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        color: var(--muted);
+      }
+      .ldot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* callout */
+      .callout {
+        padding: 16px 20px;
+        border: 1px solid var(--border2);
+        background: var(--surface);
+        margin: 20px 0;
+        font-size: 0.91rem;
+        line-height: 1.68;
+      }
+      .callout-lbl {
+        font-family: var(--mono);
+        font-size: 0.56rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 7px;
+      }
+      .callout strong {
+        font-weight: 600;
+      }
+
+      /* advance button */
+      .adv {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        padding: 9px 20px;
+        border: 1px solid var(--border2);
+        background: transparent;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.63rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .adv:hover {
+        background: var(--text);
+        color: var(--bg);
+        border-color: var(--text);
+      }
+      .adv .arr {
+        transition: transform 0.15s;
+      }
+      .adv:hover .arr {
+        transform: translateX(4px);
+      }
+
+      /* ver solución button */
+      .sol-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px;
+        padding: 9px 20px;
+        border: 1px solid var(--amber);
+        background: transparent;
+        color: var(--amber);
+        font-family: var(--mono);
+        font-size: 0.63rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .sol-btn:hover {
+        background: var(--amber);
+        color: var(--bg);
+        border-color: var(--amber);
+      }
+      .sol-btn .arr {
+        transition: transform 0.15s;
+      }
+      .sol-btn:hover .arr {
+        transform: translateX(4px);
+      }
+
+      hr.rule {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 6px 0 22px;
+      }
+
+      ::-webkit-scrollbar {
+        width: 3px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border2);
+      }
+
+      @media (max-width: 600px) {
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .col + .col {
+          border-left: none;
+          border-top: 1px solid var(--border);
+        }
+        .page {
+          padding: 0 18px 60px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <!-- masthead -->
+      <div class="masthead">
+        <h1 class="main-title">La impresora de red de la empresa</h1>
+        <div class="sub-title">M/M/1 vs M/D/1</div>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" id="prog"></div></div>
+
+      <!-- formula bar -->
+      <div class="fbar">
+        <span class="fb" id="fb-rho">ρ = λ/μ</span>
+        <span class="fb" id="fb-Lq-mm">Lq(M/M/1) = ρ²/(1−ρ)</span>
+        <span class="fb" id="fb-Lq-md">Lq(M/D/1) = ρ²/[2(1−ρ)]</span>
+        <span class="fb" id="fb-Wq">Wq = Lq/λ</span>
+        <span class="fb" id="fb-W">W = Wq + 1/μ</span>
+        <span class="fb" id="fb-little">L = λ·W</span>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 0 — situación
+═══════════════════════════════════════ -->
+      <div class="blk on" id="b0">
+        <div class="sec">
+          <div class="sec-title">Una sola impresora para toda la oficina</div>
+        </div>
+
+        <div class="prose">
+          <p>
+            Una empresa tiene
+            <strong>una impresora de red compartida</strong> por todos los
+            empleados del piso. Durante la jornada, los trabajos de impresión
+            llegan de forma aleatoria desde distintas computadoras. La impresora
+            los procesa de a uno, en orden de llegada (FIFO).
+          </p>
+          <p>
+            El responsable de IT recibe quejas: los empleados esperan demasiado
+            para que su trabajo salga impreso. Antes de comprar una impresora
+            nueva, quiere saber si el problema está en la máquina o en cómo se
+            usan los recursos disponibles.
+          </p>
+          <p>
+            Para responder esa pregunta, vamos a modelizar el sistema con teoría
+            de colas y comparar dos escenarios: la situación actual y una
+            alternativa de mejora sin cambiar el hardware.
+          </p>
+        </div>
+
+        <div class="dcards">
+          <div class="dc">
+            <div class="dc-k">Llegadas</div>
+            <div class="dc-v">λ = 10 /h</div>
+            <div class="dc-n">1 trabajo cada 6 min</div>
+          </div>
+          <div class="dc">
+            <div class="dc-k">Capacidad</div>
+            <div class="dc-v">μ = 15 /h</div>
+            <div class="dc-n">1 trabajo cada 4 min</div>
+          </div>
+          <div class="dc">
+            <div class="dc-k">Impresoras</div>
+            <div class="dc-v">1</div>
+            <div class="dc-n">Una sola cola</div>
+          </div>
+        </div>
+
+        <button class="adv" onclick="next()">Empezar el análisis</button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 1 — rho
+═══════════════════════════════════════ -->
+      <div class="blk" id="b1">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Paso 1</div>
+          <div class="sec-title">¿El sistema puede funcionar? — Factor ρ</div>
+        </div>
+
+        <div class="prose">
+          <p>
+            Antes de cualquier otro cálculo necesitamos saber si el sistema es
+            físicamente capaz de atender la demanda. Si la impresora recibe
+            trabajos más rápido de lo que puede procesarlos, la cola crecerá sin
+            límite y ningún análisis tendrá sentido.
+          </p>
+          <p>
+            El factor ρ mide exactamente eso:
+            <strong>qué fracción del tiempo está ocupada la impresora</strong>.
+            Si ρ ≥ 1, el sistema es inestable.
+          </p>
+        </div>
+
+        <div class="calc">
+          <div class="calc-lbl">ρ = λ / μ</div>
+          <span class="cl" id="r1">ρ = 10 / 15</span>
+          <span class="cr g" id="rr">ρ = 0.667</span>
+        </div>
+
+        <div class="narr" id="narr-rho">
+          <span class="narr-label">¿Qué significa este número?</span>
+          La impresora está <strong>ocupada el 66.7% del tiempo</strong>. El
+          otro 33.3% del tiempo no hay ningún trabajo y la máquina espera. Esto
+          confirma que el sistema es estable: la impresora tiene capacidad de
+          sobra para la demanda actual. El problema de las quejas no es que la
+          máquina no alcance, sino
+          <strong>cómo se acumula la espera</strong> cuando los trabajos llegan
+          en rachas.
+        </div>
+
+        <button class="sol-btn" id="sol-btn-1" onclick="showSol(1)">
+          Ver solución <span class="arr">→</span>
+        </button>
+        <button
+          class="adv nxt-btn"
+          id="nxt-btn-1"
+          style="display: none"
+          onclick="next()"
+        >
+          Situación actual: modelo M/M/1 <span class="arr">→</span>
+        </button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 2 — MM1 Lq
+═══════════════════════════════════════ -->
+      <div class="blk" id="b2">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Paso 2 — Modelo M/M/1</div>
+          <div class="sec-title">
+            Situación actual: trabajos de distinta duración
+          </div>
+        </div>
+
+        <div class="prose">
+          <p>
+            Hoy, los trabajos de impresión son muy variados: algunos son un mail
+            de una página, otros son presentaciones de 40 diapositivas. El
+            tiempo de impresión es <strong>impredecible</strong>. Este
+            comportamiento corresponde al modelo <strong>M/M/1</strong>:
+            llegadas Poisson, servicio Exponencial, un servidor.
+          </p>
+          <p>
+            Queremos saber cuántos trabajos se acumulan esperando en promedio.
+            Eso le dirá al responsable de IT cuánto tiempo pierde cada empleado.
+          </p>
+        </div>
+
+        <div class="pins">
+          <span class="pin"><span class="pk">ρ =</span>0.667</span>
+        </div>
+
+        <div class="calc">
+          <div class="calc-lbl">Lq — trabajos esperando en cola</div>
+          <span class="cl" id="mm-lq1">Lq = ρ² / (1 − ρ)</span>
+          <span class="cl" id="mm-lq2"
+            >Lq = (0.667)² / (1 − 0.667) = 0.444 / 0.333</span
+          >
+          <span class="cr g" id="mm-lqr">Lq = 1.33 trabajos esperando</span>
+        </div>
+
+        <div class="narr" id="narr-lq-mm">
+          <span class="narr-label">¿Qué significa este número?</span>
+          En cualquier momento del día, hay en promedio
+          <strong>1.33 trabajos en la cola</strong> esperando que la impresora
+          termine con el que está procesando. No es un número enorme, pero como
+          la duración de cada trabajo es variable, en los momentos de mayor
+          demanda esa cola crece bastante más que el promedio.
+        </div>
+
+        <button class="sol-btn" id="sol-btn-2" onclick="showSol(2)">
+          Ver solución <span class="arr">→</span>
+        </button>
+        <button
+          class="adv nxt-btn"
+          id="nxt-btn-2"
+          style="display: none"
+          onclick="next()"
+        >
+          ¿Cuánto tiempo espera cada empleado? <span class="arr">→</span>
+        </button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 3 — MM1 Wq W
+═══════════════════════════════════════ -->
+      <div class="blk" id="b3">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Paso 2 (cont.) — Modelo M/M/1</div>
+          <div class="sec-title">¿Cuánto tiempo espera cada empleado?</div>
+        </div>
+
+        <div class="prose">
+          <p>
+            Ya sabemos cuántos trabajos hay en cola en promedio (Lq = 1.33).
+            Pero lo que realmente le importa a cada empleado es
+            <strong>cuánto tiempo tiene que esperar</strong>
+            desde que manda a imprimir hasta que puede retirar su trabajo.
+          </p>
+          <p>
+            Para eso usamos la <strong>Ley de Little</strong>: Wq = Lq / λ, que
+            convierte el número de trabajos en cola en tiempo de espera. Luego
+            sumamos el tiempo de servicio para obtener el tiempo total W.
+          </p>
+        </div>
+
+        <div class="pins">
+          <span class="pin"><span class="pk">ρ =</span>0.667</span>
+          <span class="pin"><span class="pk">Lq =</span>1.33</span>
+        </div>
+
+        <div class="calc">
+          <div class="calc-lbl">Wq — tiempo de espera en cola</div>
+          <span class="cl" id="mm-wq1">Wq = Lq / λ = 1.33 / 10</span>
+          <span class="cl" id="mm-wq2">Wq = 0.133 h = 8.0 minutos</span>
+          <span class="cr g" id="mm-wqr"
+            >Wq = 8 min esperando antes de imprimir</span
+          >
+        </div>
+
+        <div class="calc" style="margin-top: 16px">
+          <div class="calc-lbl">
+            W — tiempo total desde que mandás a imprimir hasta que retirás
+          </div>
+          <span class="cl" id="mm-w1"
+            >W = Wq + 1/μ = 8.0 + (1/15)h = 8.0 + 4.0 min</span
+          >
+          <span class="cr g" id="mm-wr">W = 12 minutos en total</span>
+        </div>
+
+        <div class="narr" id="narr-w-mm">
+          <span class="narr-label">¿Qué significa este número?</span>
+          Cuando un empleado manda un trabajo a imprimir, espera
+          <strong>12 minutos en total</strong> para retirarlo: 8 minutos en cola
+          y 4 minutos de impresión real. Esas 8 minutos de espera
+          <em>son el costo de que los trabajos sean de duración variable</em>.
+        </div>
+
+        <button class="sol-btn" id="sol-btn-3" onclick="showSol(3)">
+          Ver solución <span class="arr">→</span>
+        </button>
+        <button
+          class="adv nxt-btn"
+          id="nxt-btn-3"
+          style="display: none"
+          onclick="next()"
+        >
+          ¿Qué pasa si estandarizamos los trabajos? <span class="arr">→</span>
+        </button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 4 — MD1 explicación
+═══════════════════════════════════════ -->
+      <div class="blk" id="b4">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Paso 3 — Modelo M/D/1</div>
+          <div class="sec-title">
+            La propuesta: convertir trabajos a PDF estándar
+          </div>
+        </div>
+
+        <div class="prose">
+          <p>
+            El responsable de IT propone una solución sin costo:
+            <strong
+              >obligar a que todos los trabajos de impresión se envíen en
+              formato PDF de una sola página por hoja, sin imágenes de alta
+              resolución</strong
+            >. Con esa restricción, el tiempo de impresión de cada trabajo es
+            prácticamente constante: 4 minutos.
+          </p>
+          <p>
+            Las llegadas siguen siendo aleatorias (los empleados no coordinan
+            cuándo imprimir). Pero ahora el servicio es
+            <strong>determinístico</strong>. Esto corresponde al modelo
+            <strong>M/D/1</strong>.
+          </p>
+        </div>
+
+        <div class="callout">
+          <div class="callout-lbl">¿Por qué cambia la fórmula de Lq?</div>
+          En M/M/1, la variabilidad del servicio contribuye directamente al
+          tamaño de la cola: cuando un trabajo tarda mucho más de lo esperado,
+          todos los que esperan después acumulan tiempo extra. En M/D/1, ese
+          efecto desaparece porque
+          <strong>todos los trabajos tardan lo mismo</strong>. La fórmula de
+          Pollaczek-Khinchine muestra que esto reduce la cola exactamente a la
+          mitad: <strong>Lq(M/D/1) = Lq(M/M/1) / 2</strong>.
+        </div>
+
+        <button class="adv" onclick="next()">Calcular la mejora</button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 5 — MD1 Lq Wq W
+═══════════════════════════════════════ -->
+      <div class="blk" id="b5">
+        <div class="pins">
+          <span class="pin"><span class="pk">ρ =</span>0.667 (igual)</span>
+          <span class="pin"><span class="pk">Lq M/M/1 =</span>1.33</span>
+        </div>
+
+        <div class="calc">
+          <div class="calc-lbl">Lq — trabajos en cola con servicio fijo</div>
+          <span class="cl" id="md-lq1">Lq = ρ² / [2 · (1 − ρ)]</span>
+          <span class="cl" id="md-lq2"
+            >Lq = (0.667)² / [2 · 0.333] = 0.444 / 0.666</span
+          >
+          <span class="cr b" id="md-lqr">Lq = 0.667 trabajos esperando</span>
+        </div>
+
+        <div class="calc" style="margin-top: 16px">
+          <div class="calc-lbl">Wq — tiempo de espera con servicio fijo</div>
+          <span class="cl" id="md-wq1"
+            >Wq = Lq / λ = 0.667 / 10 = 0.0667 h</span
+          >
+          <span class="cr b" id="md-wqr">Wq = 4.0 minutos de espera</span>
+        </div>
+
+        <div class="calc" style="margin-top: 16px">
+          <div class="calc-lbl">W — tiempo total</div>
+          <span class="cl" id="md-w1">W = Wq + 1/μ = 4.0 + 4.0 min</span>
+          <span class="cr b" id="md-wr">W = 8 minutos en total</span>
+        </div>
+
+        <div class="narr" id="narr-md">
+          <span class="narr-label">¿Qué significa este número?</span>
+          Con los trabajos estandarizados, el tiempo total baja de
+          <strong>12 minutos a 8 minutos</strong>. Se ahorraron 4 minutos de
+          espera por empleado,
+          <strong
+            >sin comprar hardware nuevo, sin cambiar la tasa de llegadas, sin
+            cambiar la velocidad de impresión</strong
+          >. Solo eliminando la variabilidad del servicio. Eso es exactamente lo
+          que muestra la diferencia entre M/M/1 y M/D/1.
+        </div>
+
+        <button class="sol-btn" id="sol-btn-5" onclick="showSol(5)">
+          Ver solución <span class="arr">→</span>
+        </button>
+        <button
+          class="adv nxt-btn"
+          id="nxt-btn-5"
+          style="display: none"
+          onclick="next()"
+        >
+          Ver la comparación completa <span class="arr">→</span>
+        </button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 6 — comparación
+═══════════════════════════════════════ -->
+      <div class="blk" id="b6">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Comparación</div>
+          <div class="sec-title">Situación actual vs propuesta</div>
+        </div>
+
+        <table class="ctable">
+          <thead>
+            <tr>
+              <th>Métrica</th>
+              <th>M/M/1 — hoy<br />Trabajos variables</th>
+              <th>M/D/1 — propuesta<br />PDF estandarizado</th>
+              <th>Impacto real</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ρ — uso de la impresora</td>
+              <td class="tg">0.667 (66.7%)</td>
+              <td class="tb">0.667 (66.7%)</td>
+              <td>Sin cambio</td>
+            </tr>
+            <tr>
+              <td>Lq — trabajos en cola</td>
+              <td class="tg">1.33 trabajos</td>
+              <td class="tb">0.67 trabajos</td>
+              <td>−50%</td>
+            </tr>
+            <tr>
+              <td>Wq — espera antes de imprimir</td>
+              <td class="tg">8.0 minutos</td>
+              <td class="tb">4.0 minutos</td>
+              <td>−4 min por trabajo</td>
+            </tr>
+            <tr>
+              <td>W — tiempo total hasta retirar</td>
+              <td class="tg">12.0 minutos</td>
+              <td class="tb">8.0 minutos</td>
+              <td>−4 min por trabajo</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="chart-wrap">
+          <div class="chart-lbl">
+            Tiempo total por trabajo (W) — M/M/1 vs M/D/1
+          </div>
+          <canvas id="chart" height="160"></canvas>
+          <div class="legend">
+            <div class="leg">
+              <div class="ldot" style="background: var(--green)"></div>
+              M/M/1 actual
+            </div>
+            <div class="leg">
+              <div class="ldot" style="background: var(--blue)"></div>
+              M/D/1 propuesta
+            </div>
+            <div class="leg">
+              <div
+                class="ldot"
+                style="
+                  background: var(--dim);
+                  width: 10px;
+                  height: 2px;
+                  border-radius: 0;
+                "
+              ></div>
+              Tiempo de impresión (1/μ = 4 min)
+            </div>
+          </div>
+        </div>
+
+        <button class="sol-btn" id="sol-btn-6" onclick="showSol(6)">
+          Ver gráfico <span class="arr">→</span>
+        </button>
+        <button
+          class="adv nxt-btn"
+          id="nxt-btn-6"
+          style="display: none"
+          onclick="
+            step = 7;
+            next();
+          "
+        >
+          Ver conclusión <span class="arr">→</span>
+        </button>
+      </div>
+
+      <!-- ═══════════════════════════════════════
+     BLOQUE 8 — conclusión
+═══════════════════════════════════════ -->
+      <div class="blk" id="b8">
+        <hr class="rule" />
+        <div class="sec">
+          <div class="sec-tag">Conclusión</div>
+          <div class="sec-title">La respuesta para el responsable de IT</div>
+        </div>
+
+        <div class="prose">
+          <p>
+            El problema no era la capacidad de la impresora. Con ρ = 0.667, la
+            máquina tiene margen de sobra. El problema era la
+            <strong>variabilidad en los tiempos de impresión</strong>: trabajos
+            muy distintos entre sí generan una espera desproporcionada.
+          </p>
+          <p>
+            Al estandarizar los trabajos (modelo M/D/1), la espera se redujo de
+            8 minutos a 4 minutos por trabajo,
+            <strong>sin cambiar ningún componente de hardware</strong>.
+          </p>
+        </div>
+      </div>
+    </div>
+    <!-- /page -->
+
+    <script>
+      let step = 0;
+      const TOTAL = 9;
+
+      function setProg(s) {
+        document.getElementById("prog").style.width =
+          `${(s / (TOTAL - 1)) * 100}%`;
+      }
+
+      function show(id, delay = 0) {
+        setTimeout(() => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add("on");
+        }, delay);
+      }
+
+      function anim(ids, base = 300, gap = 300) {
+        ids.forEach((id, i) =>
+          setTimeout(
+            () => {
+              const el = document.getElementById(id);
+              if (el) el.classList.add("on");
+            },
+            base + i * gap,
+          ),
+        );
+      }
+
+      function hi(...ids) {
+        document
+          .querySelectorAll(".fb")
+          .forEach((f) => f.classList.remove("hi"));
+        ids.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add("hi");
+        });
+      }
+
+      const actions = {
+        1: () => {
+          hi("fb-rho");
+          anim(["r1"], 350);
+          show("rr", 750);
+          show("narr-rho", 950);
+        },
+        2: () => {
+          hi("fb-Lq-mm");
+          anim(["mm-lq1", "mm-lq2"], 350);
+          show("mm-lqr", 1000);
+          show("narr-lq-mm", 1200);
+        },
+        3: () => {
+          hi("fb-Wq", "fb-W");
+          anim(["mm-wq1", "mm-wq2"], 350);
+          show("mm-wqr", 1000);
+          setTimeout(() => {
+            anim(["mm-w1"], 1200);
+            show("mm-wr", 1600);
+            show("narr-w-mm", 1800);
+          }, 0);
+        },
+        4: () => {
+          hi("fb-Lq-md");
+        },
+        5: () => {
+          hi("fb-Lq-md", "fb-Wq", "fb-W");
+          anim(["md-lq1", "md-lq2"], 350);
+          show("md-lqr", 1000);
+          setTimeout(() => {
+            anim(["md-wq1"], 1200);
+            show("md-wqr", 1650);
+            setTimeout(() => {
+              anim(["md-w1"], 1900);
+              show("md-wr", 2250);
+              show("narr-md", 2500);
+            }, 0);
+          }, 0);
+        },
+        6: () => {
+          hi("fb-Lq-mm", "fb-Lq-md", "fb-Wq", "fb-W");
+          setTimeout(drawBar, 500);
+        },
+        7: () => {
+          hi("fb-little");
+        },
+        8: () => {
+          hi("fb-Lq-mm", "fb-Lq-md");
+          setTimeout(drawCurve, 400);
+        },
+      };
+
+      // blocks that auto-run their action (no calculation to reveal)
+      const autoBlocks = new Set([4]);
+
+      function next() {
+        if (step >= TOTAL - 1) return;
+        step++;
+        const el = document.getElementById(`b${step}`);
+        if (el) {
+          el.classList.add("on");
+          setTimeout(
+            () => el.scrollIntoView({ behavior: "smooth", block: "start" }),
+            80,
+          );
+        }
+        setProg(step);
+        if (autoBlocks.has(step) && actions[step]) {
+          setTimeout(() => actions[step](), 380);
+        }
+      }
+
+      // ms after showSol() call before revealing the next-step button
+      const solDelays = { 1: 1500, 2: 1800, 3: 2500, 5: 3100, 6: 1200 };
+
+      function showSol(n) {
+        const sb = document.getElementById(`sol-btn-${n}`);
+        if (sb) sb.style.display = "none";
+        if (actions[n]) actions[n]();
+        setTimeout(() => {
+          const nb = document.getElementById(`nxt-btn-${n}`);
+          if (nb) {
+            nb.style.display = "";
+            setTimeout(
+              () => nb.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+              60,
+            );
+          }
+        }, solDelays[n] || 1200);
+      }
+
+      // ── bar chart ─────────────────────────────────────────────────────────────────
+      function drawBar() {
+        const cv = document.getElementById("chart");
+        const dpr = devicePixelRatio || 1;
+        const W = cv.parentElement.clientWidth;
+        const H = 160;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        cv.style.width = W + "px";
+        cv.style.height = H + "px";
+        const ctx = cv.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = { t: 14, b: 30, l: 50, r: 14 };
+        const cW = W - pad.l - pad.r,
+          cH = H - pad.t - pad.b;
+        const maxV = 14;
+
+        // grid
+        for (let i = 0; i <= 4; i++) {
+          const y = pad.t + cH - (i / 4) * cH;
+          ctx.strokeStyle = "#e0d9d0";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(W - pad.r, y);
+          ctx.stroke();
+          ctx.fillStyle = "#7a7068";
+          ctx.font = `9px JetBrains Mono`;
+          ctx.textAlign = "right";
+          ctx.fillText(((maxV * i) / 4).toFixed(0) + " min", pad.l - 4, y + 3);
+        }
+
+        // baseline: tiempo de impresión (4 min)
+        const ym = pad.t + cH - (4 / maxV) * cH;
+        ctx.strokeStyle = "#c8c0b8";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pad.l, ym);
+        ctx.lineTo(W - pad.r, ym);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // bars: dos grupos — M/M/1 y M/D/1
+        // cada grupo tiene dos barras: Wq (espera) y 1/mu (impresión)
+        const groups = [
+          { label: "M/M/1", wq: 8, svc: 4, col: "#1a4a28" },
+          { label: "M/D/1", wq: 4, svc: 4, col: "#1a2e50" },
+        ];
+        const bw = cW * 0.18;
+        const positions = [pad.l + cW * 0.27, pad.l + cW * 0.67];
+
+        groups.forEach((g, i) => {
+          const x = positions[i] - bw / 2;
+          const totalH = ((g.wq + g.svc) / maxV) * cH;
+          const svcH = (g.svc / maxV) * cH;
+          const wqH = (g.wq / maxV) * cH;
+          const baseY = pad.t + cH;
+
+          // service portion
+          ctx.fillStyle = g.col;
+          ctx.globalAlpha = 0.5;
+          ctx.fillRect(x, baseY - svcH, bw, svcH);
+
+          // wait portion (darker)
+          ctx.globalAlpha = 0.9;
+          ctx.fillRect(x, baseY - totalH, bw, wqH);
+          ctx.globalAlpha = 1;
+
+          // labels
+          ctx.fillStyle = g.col;
+          ctx.font = `500 10px JetBrains Mono`;
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "W = " + (g.wq + g.svc) + " min",
+            x + bw / 2,
+            baseY - totalH - 6,
+          );
+
+          // wq label inside
+          if (g.wq >= 3) {
+            ctx.fillStyle = "#f7f4ef";
+            ctx.font = `9px JetBrains Mono`;
+            ctx.textAlign = "center";
+            ctx.fillText(
+              "Wq=" + g.wq + "m",
+              x + bw / 2,
+              baseY - totalH + wqH / 2 + 3,
+            );
+          }
+
+          // x label
+          ctx.fillStyle = "#7a7068";
+          ctx.font = `9px JetBrains Mono`;
+          ctx.textAlign = "center";
+          ctx.fillText(g.label, x + bw / 2, H - pad.b + 14);
+        });
+      }
+
+      // ── curve chart ───────────────────────────────────────────────────────────────
+      function drawCurve() {
+        const cv = document.getElementById("chart2");
+        const dpr = devicePixelRatio || 1;
+        const W = cv.parentElement.clientWidth;
+        const H = 190;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        cv.style.width = W + "px";
+        cv.style.height = H + "px";
+        const ctx = cv.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = { t: 14, b: 30, l: 50, r: 14 };
+        const cW = W - pad.l - pad.r,
+          cH = H - pad.t - pad.b;
+        const maxLq = 10;
+
+        // grid
+        for (let i = 0; i <= 5; i++) {
+          const y = pad.t + cH - (i / 5) * cH;
+          ctx.strokeStyle = "#e0d9d0";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(W - pad.r, y);
+          ctx.stroke();
+          ctx.fillStyle = "#7a7068";
+          ctx.font = `9px JetBrains Mono`;
+          ctx.textAlign = "right";
+          ctx.fillText(((maxLq * i) / 5).toFixed(0), pad.l - 5, y + 3);
+        }
+        // x labels
+        [0.2, 0.4, 0.6, 0.8, 0.95].forEach((r) => {
+          const x = pad.l + (r / 0.98) * cW;
+          ctx.fillStyle = "#7a7068";
+          ctx.font = `9px JetBrains Mono`;
+          ctx.textAlign = "center";
+          ctx.fillText(r.toFixed(1), x, H - pad.b + 14);
+        });
+
+        function curve(fn, color, lw = 2) {
+          ctx.beginPath();
+          let first = true;
+          for (let ri = 1; ri < 200; ri++) {
+            const rho = (ri / 200) * 0.97;
+            const lq = fn(rho);
+            if (lq > maxLq) continue;
+            const x = pad.l + (rho / 0.98) * cW;
+            const y = pad.t + cH - (lq / maxLq) * cH;
+            if (first) {
+              ctx.moveTo(x, y);
+              first = false;
+            } else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = lw;
+          ctx.globalAlpha = 0.85;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        curve((r) => (r * r) / (1 - r), "#1a4a28");
+        curve((r) => (r * r) / (2 * (1 - r)), "#1a2e50");
+
+        // marker ρ=0.667
+        const xm = pad.l + (0.667 / 0.98) * cW;
+        ctx.strokeStyle = "#c8c0b8";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(xm, pad.t);
+        ctx.lineTo(xm, pad.t + cH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // dot M/M/1
+        const ymm = pad.t + cH - (1.333 / maxLq) * cH;
+        ctx.fillStyle = "#1a4a28";
+        ctx.beginPath();
+        ctx.arc(xm, ymm, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // dot M/D/1
+        const ymd = pad.t + cH - (0.667 / maxLq) * cH;
+        ctx.fillStyle = "#1a2e50";
+        ctx.beginPath();
+        ctx.arc(xm, ymd, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // bracket between dots
+        ctx.strokeStyle = "#7a7068";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xm + 8, ymm);
+        ctx.lineTo(xm + 8, ymd);
+        ctx.stroke();
+        ctx.fillStyle = "#7a7068";
+        ctx.font = `9px JetBrains Mono`;
+        ctx.textAlign = "left";
+        ctx.fillText("−50%", xm + 11, (ymm + ymd) / 2 + 3);
+      }
+
+      setProg(0);
+      window.addEventListener("resize", () => {
+        if (step >= 6) drawBar();
+        if (step >= 8) drawCurve();
+      });
+    </script>
+  </body>
+</html>
